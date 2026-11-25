@@ -15,6 +15,7 @@
 .mk-pos{color:#166534;font-weight:700}.mk-neg{color:#b91c1c;font-weight:700}
 </style>
 <h1 class="mk-t">💳 MultiChoice Commission</h1>
+<p class="mk-s"><a href="{% url 'mc_late_review' %}">🕘 Missed sales (back-dated entries) →</a></p>{# MC_LATE_V1 #}
 <p class="mk-s">Each week the staff enter the real MultiChoice balance with a screenshot. A higher balance than expected is commission, shown here until you confirm it. Differences under ₦{{ tolerance|floatformat:0 }} are ignored.</p>
 
 <div class="mk-card">

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# MC_LATE_V1 #}
+{% block content %}
+<style>
+.ml-t{font-size:1.3rem;font-weight:700;color:#004F9F;margin:0 0 .3rem}.ml-s{font-size:.85rem;color:#6b7280;margin:0 0 1rem}
+.ml-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1rem 1.1rem;margin-bottom:1rem;overflow-x:auto}
+.ml-row{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.6rem}.ml-row label{flex:1 1 170px;font-size:.78rem;font-weight:600;color:#374151}
+.ml-in{display:block;width:100%;margin-top:.2rem;padding:.4rem .5rem;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;box-sizing:border-box}
+.ml-b{padding:.5rem 1rem;border:none;border-radius:6px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer}
+.ml-tb{width:100%;border-collapse:collapse;font-size:.82rem}.ml-tb th{background:#004F9F;color:#fff;padding:.5rem .6rem;text-align:left}.ml-tb td{padding:.5rem .6rem;border-bottom:1px solid #f1f5f9}
+.ml-note{background:#eff6ff;border-radius:8px;padding:.7rem .9rem;font-size:.82rem;color:#1e3a8a;margin-bottom:1rem}
+</style>
+<h1 class="ml-t">🕘 Forgot to record a sale?</h1>
+<p class="ml-s"><a href="{% url 'multichoice_dashboard' %}">← Back to MultiChoice</a></p>
+<div class="ml-note">Use this only for a subscription you already paid in an <b>earlier week</b> but forgot to record. It is saved on the day you choose, and the Director must approve it. It will <b>not</b> take money from this week's balance, because the MultiChoice wallet was already debited when you paid. Sales from this week are recorded normally.</div>
+<div class="ml-card"><form method="POST">{% csrf_token %}
+  {% include "partials/mc_late_fields.html" %}
+  <button class="ml-b" onclick="return confirm('Send this to the Director for approval?')">Send for approval</button>
+</form></div>
+<div class="ml-card"><b>My requests</b>
+  {% if mine %}<table class="ml-tb"><thead><tr><th>Sent</th><th>Sale date</th><th>Customer</th><th>Cost</th><th>Status</th><th>Result</th></tr></thead><tbody>
+  {% for l in mine %}<tr><td>{{ l.requested_at|date:"d M H:i" }}</td><td>{{ l.sale_date|date:"d M Y" }}</td><td>{{ l.customer_name }}<br><small>{{ l.package_type }}</small></td><td>₦{{ l.cost_price|floatformat:2 }}</td><td>{{ l.get_status_display }}</td><td>{{ l.decision_note }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="ml-s">Nothing yet.</p>{% endif %}
+</div>
+{% endblock %}

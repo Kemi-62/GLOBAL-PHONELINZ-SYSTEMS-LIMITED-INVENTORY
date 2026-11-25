@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{# MC_LATE_V1 #}
+{% block content %}
+<style>
+.ml-t{font-size:1.3rem;font-weight:700;color:#004F9F;margin:0 0 .3rem}.ml-s{font-size:.85rem;color:#6b7280;margin:0 0 1rem}
+.ml-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1rem 1.1rem;margin-bottom:1rem;overflow-x:auto}
+.ml-row{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.6rem}.ml-row label{flex:1 1 170px;font-size:.78rem;font-weight:600;color:#374151}
+.ml-in{display:block;width:100%;margin-top:.2rem;padding:.4rem .5rem;border:1px solid #d1d5db;border-radius:6px;font-size:.85rem;box-sizing:border-box}
+.ml-b{padding:.4rem .8rem;border:none;border-radius:6px;font-weight:700;color:#fff;cursor:pointer;font-size:.8rem}.ml-ok{background:#16a34a}.ml-no{background:#dc2626}
+.ml-tb{width:100%;border-collapse:collapse;font-size:.82rem}.ml-tb th{background:#004F9F;color:#fff;padding:.5rem .6rem;text-align:left}.ml-tb td{padding:.5rem .6rem;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.ml-note{background:#eff6ff;border-radius:8px;padding:.7rem .9rem;font-size:.82rem;color:#1e3a8a;margin-bottom:1rem}
+</style>
+<h1 class="ml-t">🕘 Missed MultiChoice sales (back-dated)</h1>
+<p class="ml-s"><a href="{% url 'mc_commission_review' %}">← MC Commission</a></p>
+<div class="ml-note">Approving adds the sale to the week it really happened in, recalculates that week's closing balance and commission, and re-checks the next week's start balance. It never takes the money again from the current week.</div>
+
+<div class="ml-card"><b>Waiting for you ({{ pending|length }})</b>
+{% if pending %}<table class="ml-tb"><thead><tr><th>Staff</th><th>Sale date</th><th>Customer</th><th>Package</th><th>Cost</th><th>Why</th><th>Decision</th></tr></thead><tbody>
+{% for l in pending %}<tr><td>{{ l.staff.username }}<br><small>{{ l.branch.name }}</small></td><td>{{ l.sale_date|date:"D d M Y" }}</td><td>{{ l.customer_name }}<br><small>{{ l.customer_phone|default:"" }} {{ l.iuc_number|default:"" }}</small></td><td>{{ l.package_type }}<br><small>{{ l.get_sale_category_display|default:l.sale_category }} · {{ l.months_paid }} mo</small></td><td>₦{{ l.cost_price|floatformat:2 }}</td><td>{{ l.reason }}</td>
+<td><form method="POST" action="{% url 'mc_late_decide' l.pk %}" style="display:flex;gap:.3rem;flex-wrap:wrap;">{% csrf_token %}
+<button class="ml-b ml-ok" name="action" value="approve" onclick="return confirm('Approve and add this to the week of {{ l.sale_date|date:'d M' }}?')">Approve</button>
+<input class="ml-in" name="note" placeholder="Reason if rejecting" style="width:150px;margin:0;">
+<button class="ml-b ml-no" name="action" value="reject">Reject</button></form></td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="ml-s">Nothing waiting.</p>{% endif %}</div>
+
+<div class="ml-card"><b>Enter a missed sale yourself</b> <small>(applied straight away)</small>
+<form method="POST" action="{% url 'mc_late_direct' %}" style="margin-top:.6rem;">{% csrf_token %}
+<div class="ml-row"><label>Staff *<select class="ml-in" name="staff" required><option value="">Choose staff</option>
+{% for u in mc_staff %}<option value="{{ u.pk }}">{{ u.username }}{% if u.branch %} ({{ u.branch.name }}){% endif %}</option>{% endfor %}</select></label></div>
+{% include "partials/mc_late_fields.html" %}
+<button class="ml-b ml-ok" style="padding:.5rem 1rem;" onclick="return confirm('Save and apply this back-dated sale now?')">Save and apply</button></form></div>
+
+<div class="ml-card"><b>Recent decisions</b>
+{% if recent %}<table class="ml-tb"><thead><tr><th>Staff</th><th>Sale date</th><th>Customer</th><th>Cost</th><th>Status</th><th>What changed</th></tr></thead><tbody>
+{% for l in recent %}<tr><td>{{ l.staff.username }}</td><td>{{ l.sale_date|date:"d M Y" }}</td><td>{{ l.customer_name }}</td><td>₦{{ l.cost_price|floatformat:2 }}</td><td>{{ l.get_status_display }}</td><td>{{ l.result_note }}{{ l.decision_note }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="ml-s">None yet.</p>{% endif %}</div>
+{% endblock %}

@@ -1628,3 +1628,35 @@ class StockApprovalEvent(models.Model):
 
     def __str__(self):
         return '%s - %s' % (self.request_id, self.action)
+
+
+class MultiChoiceLateSale(models.Model):  # MC_LATE_V1
+    """A MultiChoice sale that was forgotten and is entered afterwards, dated to the day it really happened.
+    The wallet was already debited at the time, so approving it changes THAT week's records only."""
+    STATUS = (("PENDING", "Waiting for Director"), ("APPROVED", "Approved"), ("REJECTED", "Rejected"))
+    staff = models.ForeignKey('User', on_delete=models.CASCADE, related_name='mc_late_sales')
+    branch = models.ForeignKey('Branch', on_delete=models.CASCADE)
+    sale_date = models.DateField()
+    customer_name = models.CharField(max_length=150)
+    customer_phone = models.CharField(max_length=20, null=True, blank=True)
+    iuc_number = models.CharField(max_length=100, null=True, blank=True)
+    service_type = models.CharField(max_length=20, default="DSTV")
+    package_type = models.CharField(max_length=100)
+    transaction_type = models.CharField(max_length=20, default="NEW")
+    months_paid = models.PositiveSmallIntegerField(default=1)
+    sale_category = models.CharField(max_length=12, default="CUSTOMER")
+    cost_price = models.DecimalField(max_digits=12, decimal_places=2)
+    reason = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=10, choices=STATUS, default="PENDING")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True, default='')
+    sale = models.ForeignKey('MultiChoiceSale', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    result_note = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return "%s %s %s" % (self.staff_id, self.sale_date, self.customer_name)

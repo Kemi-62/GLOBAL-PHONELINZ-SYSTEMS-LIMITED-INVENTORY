@@ -1,0 +1,23 @@
+{# MC_LATE_V1: shared form fields #}
+<div class="ml-row">
+  <label>Date it was really paid *<input class="ml-in" type="date" name="sale_date" required min="{{ min_date|date:'Y-m-d' }}" max="{{ max_date|date:'Y-m-d' }}"></label>
+  <label>Customer name *<input class="ml-in" type="text" name="customer_name" required maxlength="150"></label>
+  <label>Phone<input class="ml-in" type="text" name="customer_phone" maxlength="20" placeholder="optional"></label>
+  <label>IUC number<input class="ml-in" type="text" name="iuc_number" maxlength="100"></label>
+</div>
+<div class="ml-row">
+  <label>Service *<select class="ml-in" name="service_type" required><option value="DSTV">DSTV</option><option value="GOTV">GOTV</option></select></label>
+  <label>Transaction *<select class="ml-in" name="transaction_type" required><option value="NEW">New Subscription</option><option value="RENEWAL">Renewal</option><option value="UPGRADE">Upgrade</option></select></label>
+  <label>Months paid *<select class="ml-in" name="months_paid" required><option value="1" selected>1 month</option><option value="2">2 months</option><option value="3">3 months</option><option value="4">4 months</option><option value="5">5 months</option><option value="6">6 months</option><option value="12">12 months</option></select></label>
+  <label>Package *<select class="ml-in" name="package_type" required>
+    <optgroup label="DSTV"><option value="DSTV STARTER">DSTV STARTER</option><option value="DSTV SELECT">DSTV SELECT</option><option value="DSTV SPORTS">DSTV SPORTS</option><option value="DSTV PREMIUM">DSTV PREMIUM</option></optgroup>
+    <optgroup label="GOTV"><option value="GOTV EASY">GOTV EASY</option><option value="GOTV STARTER">GOTV STARTER</option><option value="GOTV SELECT">GOTV SELECT</option><option value="GOTV SPORT">GOTV SPORT</option></optgroup>
+  </select></label>
+</div>
+<div class="ml-row">
+  <label>Sale type *<select class="ml-in" name="sale_category" required>
+    <option value="CUSTOMER" selected>Customer (cost + ₦{{ mc_markup|floatformat:0 }})</option>
+    <option value="ACTIVATION">Activation (at cost)</option><option value="OFFICE">Office subscription (at cost)</option><option value="DIRECTOR">Given by Director (at cost)</option></select></label>
+  <label>Amount paid to MultiChoice (₦) *<input class="ml-in" type="number" name="cost_price" step="0.01" min="1" required placeholder="e.g. 4500"></label>
+  <label style="flex:2 1 320px;">Why was it missed? *<input class="ml-in" type="text" name="reason" required maxlength="500" placeholder="e.g. forgot on Thursday, paid from MultiChoice app"></label>
+</div>
