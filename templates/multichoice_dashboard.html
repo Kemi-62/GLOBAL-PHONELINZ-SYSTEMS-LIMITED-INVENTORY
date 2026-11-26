@@ -309,7 +309,11 @@
                 <td>{% if sale.computed_days_left is not None %}{% if sale.computed_days_left < 0 %}<span style="color:#ef4444;font-weight:700">Expired</span>{% elif sale.computed_days_left <= 3 %}<span style="color:#f97316;font-weight:700">{{ sale.computed_days_left }}d left</span>{% elif sale.computed_days_left <= 7 %}<span style="color:#eab308;font-weight:700">{{ sale.computed_days_left }}d left</span>{% else %}<span style="color:#22c55e">{{ sale.computed_days_left }}d left</span>{% endif %}{% else %}—{% endif %}</td>
             <td style="color:#ef4444;">₦{{ sale.cost_price|floatformat:2 }}</td>
             <td>
-              <a href="{% url 'invoice_preview' sale_type='MULTICHOICE' sale_id=sale.id %}" class="btn-sm btn-outline" style="font-size:.72rem;padding:.25rem .55rem;">🧾 Invoice</a>
+              {% load mc_void_tags %}{% if sale.is_voided %}<span style="background:#fee2e2;color:#991b1b;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;">VOIDED</span>
+              {% else %}<a href="{% url 'invoice_preview' sale_type='MULTICHOICE' sale_id=sale.id %}" class="btn-sm btn-outline" style="font-size:.72rem;padding:.25rem .55rem;">🧾 Invoice</a>
+              {% with vs=sale|void_state %}{% if vs == "PENDING" %}<span style="background:#fef3c7;color:#92400e;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;">Delete pending</span>
+              {% else %}{% if vs == "REJECTED" %}<span style="color:#991b1b;font-size:.68rem;">Delete declined</span>{% endif %}
+              <form method="post" action="{% url 'mc_void_request' sale.id %}" style="display:inline;" onsubmit="var r=prompt('Why should this sale be deleted? (required, the Director will see this)');if(!r||r.trim().length<5){alert('Please give a proper reason.');return false;}this.reason.value=r;return true;">{% csrf_token %}<input type="hidden" name="reason"><button class="btn-sm" style="background:#dc2626;color:#fff;font-size:.72rem;padding:.25rem .55rem;border:0;border-radius:6px;cursor:pointer;">Request delete</button></form>{% endif %}{% endwith %}{% endif %}
             </td>
           </tr>
           {% empty %}
@@ -363,7 +367,11 @@
             <td>₦{{ sale.amount|floatformat:2 }}</td>
             <td style="color:#ef4444;">₦{{ sale.cost_price|floatformat:2 }}</td>
             <td>
-              <a href="{% url 'invoice_preview' sale_type='MULTICHOICE' sale_id=sale.id %}" class="btn-sm btn-outline" style="font-size:.72rem;padding:.25rem .55rem;">🧾 Invoice</a>
+              {% load mc_void_tags %}{% if sale.is_voided %}<span style="background:#fee2e2;color:#991b1b;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;">VOIDED</span>
+              {% else %}<a href="{% url 'invoice_preview' sale_type='MULTICHOICE' sale_id=sale.id %}" class="btn-sm btn-outline" style="font-size:.72rem;padding:.25rem .55rem;">🧾 Invoice</a>
+              {% with vs=sale|void_state %}{% if vs == "PENDING" %}<span style="background:#fef3c7;color:#92400e;padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;">Delete pending</span>
+              {% else %}{% if vs == "REJECTED" %}<span style="color:#991b1b;font-size:.68rem;">Delete declined</span>{% endif %}
+              <form method="post" action="{% url 'mc_void_request' sale.id %}" style="display:inline;" onsubmit="var r=prompt('Why should this sale be deleted? (required, the Director will see this)');if(!r||r.trim().length<5){alert('Please give a proper reason.');return false;}this.reason.value=r;return true;">{% csrf_token %}<input type="hidden" name="reason"><button class="btn-sm" style="background:#dc2626;color:#fff;font-size:.72rem;padding:.25rem .55rem;border:0;border-radius:6px;cursor:pointer;">Request delete</button></form>{% endif %}{% endwith %}{% endif %}
             </td>
           </tr>
           {% empty %}

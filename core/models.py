@@ -1660,3 +1660,23 @@ class MultiChoiceLateSale(models.Model):  # MC_LATE_V1
 
     def __str__(self):
         return "%s %s %s" % (self.staff_id, self.sale_date, self.customer_name)
+
+
+class MultiChoiceVoidRequest(models.Model):  # MC_VOID_REQ_V1
+    """A MultiChoice staff member asks to delete (void) one of their sales. Nothing changes until a
+    Director or Sub Director approves; approving refunds the cost to the staff balance."""
+    STATUS = (("PENDING", "Waiting for approval"), ("APPROVED", "Approved"), ("REJECTED", "Declined"))
+    sale = models.ForeignKey('MultiChoiceSale', on_delete=models.CASCADE, related_name='void_requests')
+    requested_by = models.ForeignKey('User', on_delete=models.CASCADE, related_name='mc_void_requests')
+    reason = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS, default="PENDING")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return "void %s by %s (%s)" % (self.sale_id, self.requested_by_id, self.status)

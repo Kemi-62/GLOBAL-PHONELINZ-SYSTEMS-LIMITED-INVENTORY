@@ -342,6 +342,9 @@
             <a href="/director/multichoice-balance/" class="sidebar-link">
                 <span class="icon">📺</span> MultiChoice Balances
             </a>
+            <a href="{% url 'mc_sales_admin' %}" class="sidebar-link">{# MC_ADMIN_V1 #}
+                <span class="icon">🗂️</span> MC Sales &amp; Voids
+            </a>
         <a href="{% url 'manage_branch_locations' %}" class="sidebar-link">
             <span class="icon">📍</span> Branch Locations
         </a>
@@ -651,6 +654,9 @@
         </a>
         <a href="{% url 'mc_commission_review' %}" class="sidebar-link">{# MC_COMMISSION_V2 #}
             <span class="icon">💳</span> MC Commission
+        </a>
+        <a href="{% url 'mc_sales_admin' %}" class="sidebar-link">{# MC_ADMIN_V1 #}
+            <span class="icon">🗂️</span> MC Sales &amp; Voids
         </a>
         <a href="{% url 'catalog_management' %}" class="sidebar-link">
             <span class="icon">🛍️</span> Catalog Management

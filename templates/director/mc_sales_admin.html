@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1.2rem 1.4rem;margin-bottom:1.2rem}
+.data-table{width:100%;border-collapse:collapse;font-size:.83rem}
+.data-table th{background:#004F9F;color:#fff;padding:.6rem .8rem;text-align:left}
+.data-table td{padding:.55rem .8rem;border-bottom:1px solid #f3f4f6;color:#374151;vertical-align:top}
+.f{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
+.f input,.f select{padding:.45rem .7rem;border:1px solid #d1d5db;border-radius:6px;font-size:.83rem}
+.f label{font-size:.75rem;font-weight:600;display:block;margin-bottom:.2rem}
+.b{padding:.4rem .8rem;font-size:.8rem;border-radius:6px;border:0;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+.bp{background:#004F9F;color:#fff}.bo{border:1px solid #d1d5db;color:#374151;background:#fff}.bd{background:#dc2626;color:#fff}
+.tag{padding:.15rem .5rem;border-radius:999px;font-size:.7rem;font-weight:700;background:#fee2e2;color:#991b1b}
+</style>
+<h2 style="color:#004F9F;margin:0 0 1rem;">MultiChoice Sales: all staff</h2>
+
+{% if pending %}
+<div class="card" style="border-left:4px solid #dc2626;">
+  <strong>Delete requests waiting for approval ({{ pending|length }})</strong>
+  <table class="data-table" style="margin-top:.6rem"><thead><tr><th>Staff</th><th>Sale</th><th>Cost</th><th>Reason given</th><th>Decision</th></tr></thead><tbody>
+  {% for r in pending %}<tr>
+    <td>{{ r.requested_by.username }}<br><span style="color:#9ca3af;font-size:.72rem">{{ r.requested_at|date:"d M H:i" }}</span></td>
+    <td><strong>{{ r.sale.customer_name }}</strong><br><span style="font-size:.72rem;color:#6b7280">{{ r.sale.service_type }} {{ r.sale.package_type }} · {{ r.sale.date|date:"d M Y" }} · IUC {{ r.sale.iuc_number|default:"-" }}</span></td>
+    <td>₦{{ r.sale.cost_price|floatformat:2 }}</td><td style="max-width:260px">{{ r.reason }}</td>
+    <td><form method="post" action="{% url 'mc_void_decide' r.id %}" style="display:flex;gap:.3rem;flex-wrap:wrap">{% csrf_token %}
+      <input name="note" placeholder="Note (optional)" style="padding:.3rem .5rem;border:1px solid #d1d5db;border-radius:6px;font-size:.78rem;width:130px">
+      <button name="action" value="approve" class="b bp" onclick="return confirm('Approve: delete this sale and refund ₦{{ r.sale.cost_price|floatformat:2 }}?')">Approve</button>
+      <button name="action" value="reject" class="b bo">Decline</button></form></td>
+  </tr>{% endfor %}</tbody></table>
+</div>
+{% endif %}
+
+{% if mismatches %}
+<div class="card" style="border-left:4px solid #f59e0b;">
+  <strong>Balances that do not match the sales</strong>
+  <p style="font-size:.82rem;color:#6b7280;margin:.3rem 0 .8rem;">Usually caused by a sale deleted in Django admin. Rebuild recalculates the week from the sales that still exist (refunds included).</p>
+  <table class="data-table"><thead><tr><th>Staff</th><th>Week</th><th>Shows</th><th>Should be</th><th>Difference</th><th></th></tr></thead><tbody>
+  {% for x in mismatches %}<tr>
+    <td>{{ x.report.staff.username }}</td><td>{{ x.report.week_start_date|date:"d M Y" }}{% if x.report.is_closed %} (closed){% endif %}</td>
+    <td>₦{{ x.shows|floatformat:2 }}</td><td><strong>₦{{ x.should|floatformat:2 }}</strong></td><td>₦{{ x.diff|floatformat:2 }}</td>
+    <td><form method="post" action="{% url 'mc_rebuild_week' x.report.id %}" onsubmit="return confirm('Rebuild this week from its sales?')">{% csrf_token %}<button class="b bp">Rebuild</button></form></td>
+  </tr>{% endfor %}</tbody></table>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="get" class="f">
+    <div><label>Staff</label><select name="staff"><option value="">All</option>{% for s in staff_list %}<option value="{{ s.id }}" {% if staff_id == s.id|stringformat:"s" %}selected{% endif %}>{{ s.username }}</option>{% endfor %}</select></div>
+    <div><label>Branch</label><select name="branch"><option value="">All</option>{% for b in branches %}<option value="{{ b.id }}" {% if branch_id == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+    <div><label>From</label><input type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label>To</label><input type="date" name="date_to" value="{{ date_to }}"></div>
+    <div><label>Status</label><select name="status"><option value="">All</option><option value="active" {% if status == "active" %}selected{% endif %}>Active</option><option value="voided" {% if status == "voided" %}selected{% endif %}>Voided</option></select></div>
+    <div><label>Search</label><input name="q" value="{{ q }}" placeholder="Name, phone, IUC"></div>
+    <button class="b bp">Filter</button><a class="b bo" href="{% url 'mc_sales_admin' %}">Clear</a>
+  </form>
+</div>
+
+<div class="card" style="overflow-x:auto;">
+  <table class="data-table"><thead><tr><th>Date</th><th>Staff</th><th>Customer</th><th>IUC</th><th>Package</th><th>Amount</th><th>Cost</th><th>Status / action</th></tr></thead><tbody>
+  {% for s in page %}<tr {% if s.is_voided %}style="opacity:.6"{% endif %}>
+    <td style="white-space:nowrap">{{ s.date|date:"d M Y" }} {{ s.time|time:"H:i" }}</td>
+    <td>{{ s.staff.username }}<br><span style="color:#9ca3af;font-size:.72rem">{{ s.branch.name }}</span></td>
+    <td><strong>{{ s.customer_name }}</strong><br><span style="color:#9ca3af;font-size:.72rem">{{ s.customer_phone|default:"" }}</span></td>
+    <td>{{ s.iuc_number|default:"—" }}</td><td>{{ s.service_type }} {{ s.package_type }}</td>
+    <td>₦{{ s.amount|floatformat:2 }}</td><td>₦{{ s.cost_price|floatformat:2 }}</td>
+    <td>{% if s.is_voided %}<span class="tag">VOIDED</span><br><span style="font-size:.72rem">{{ s.void_reason }}{% if s.voided_by %} · {{ s.voided_by.username }}{% endif %}</span>
+    {% else %}<form method="post" action="{% url 'void_multichoice_sale' s.id %}" style="display:flex;gap:.3rem" onsubmit="return confirm('Void this sale and refund ₦{{ s.cost_price|floatformat:2 }} to the staff balance?')">{% csrf_token %}<input name="reason" required placeholder="Reason" style="padding:.3rem .5rem;border:1px solid #d1d5db;border-radius:6px;font-size:.78rem;width:130px"><button class="b bd">Void</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="8" style="text-align:center;color:#9ca3af;padding:1.5rem">No sales found.</td></tr>{% endfor %}
+  </tbody></table>
+  {% if page.has_other_pages %}<p style="margin-top:1rem;font-size:.85rem">
+    {% if page.has_previous %}<a class="b bo" href="?{{ qs }}&page={{ page.previous_page_number }}">← Prev</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a class="b bo" href="?{{ qs }}&page={{ page.next_page_number }}">Next →</a>{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

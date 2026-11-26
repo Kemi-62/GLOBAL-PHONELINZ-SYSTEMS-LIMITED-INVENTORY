@@ -1559,6 +1559,8 @@ def _recompute_mc_weekly_balance(weekly_report):
 
     weekly_report.closing_balance = running_balance
     weekly_report.total_subscriptions = total_subscriptions
+    from core.mc_admin import sync_ledger  # MC_ADMIN_V1
+    sync_ledger(weekly_report, running_balance)
     if weekly_report.is_closed:
         weekly_report.calculate_commission()
         weekly_report.save(update_fields=["closing_balance", "total_subscriptions", "commission"])
@@ -1575,12 +1577,8 @@ def void_multichoice_sale(request, sale_id):
     from django.urls import reverse
 
     sale = get_object_or_404(MultiChoiceSale, id=sale_id)
-    is_director = request.user.role == "DIRECTOR" or request.user.is_superuser
-    is_own_today = (
-        request.user.role == "MULTICHOICE"
-        and sale.staff_id == request.user.id
-        and sale.date == timezone.now().date()
-    )
+    is_director = request.user.role in ("DIRECTOR", "SUB_DIRECTOR") or request.user.is_superuser  # MC_VOID_REQ_V1
+    is_own_today = False  # staff now ask for deletion and a Director / Sub Director approves
     fallback_url = request.META.get("HTTP_REFERER") or reverse("multichoice_dashboard")
 
     if not (is_director or is_own_today):

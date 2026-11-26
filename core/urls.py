@@ -7,6 +7,7 @@ from . import roles_views as rv  # ROLES_V1
 from . import mc_renewals as mcr  # MC_RENEWALS_V1
 from . import mc_commission_views as mcv  # MC_COMMISSION_V2
 from . import mc_late as mcl  # MC_LATE_V1
+from . import mc_admin as mca  # MC_ADMIN_V1
 
 urlpatterns = [
     path('', views.landing_page, name='landing_page'),
@@ -192,6 +193,10 @@ urlpatterns = [
     path('director/mc-commission/', mcv.mc_commission_review, name='mc_commission_review'),  # MC_COMMISSION_V2
     path('multichoice/missed/', mcl.mc_late_staff, name='mc_late_staff'),  # MC_LATE_V1
     path('director/mc-late/', mcl.mc_late_review, name='mc_late_review'),  # MC_LATE_V1
+    path('director/mc-sales/', mca.mc_sales_admin, name='mc_sales_admin'),  # MC_ADMIN_V1
+    path('director/mc-rebuild/<int:report_id>/', mca.mc_rebuild_week, name='mc_rebuild_week'),  # MC_ADMIN_V1
+    path('multichoice/request-delete/<int:sale_id>/', mca.mc_void_request, name='mc_void_request'),  # MC_VOID_REQ_V1
+    path('director/mc-void/<int:pk>/decide/', mca.mc_void_decide, name='mc_void_decide'),  # MC_VOID_REQ_V1
     path('director/mc-late/<int:pk>/decide/', mcl.mc_late_decide, name='mc_late_decide'),  # MC_LATE_V1
     path('director/mc-late/add/', mcl.mc_late_direct, name='mc_late_direct'),  # MC_LATE_V1
     path('director/mc-commission/<int:pk>/decide/', mcv.mc_commission_decide, name='mc_commission_decide'),  # MC_COMMISSION_V2
