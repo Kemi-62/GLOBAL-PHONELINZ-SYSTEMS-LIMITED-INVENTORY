@@ -125,6 +125,13 @@
         .sidebar-link.active { background:var(--yellow); color:#000; font-weight:700; border-left-color:transparent; }
         .sidebar-link .icon { font-size:1rem; flex-shrink:0; }
         .sidebar-divider { height:1px; background:rgba(255,255,255,.08); margin:.6rem 1rem; }
+        .sb-group summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center;
+            font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.75);
+            padding:.55rem .6rem; border-radius:7px; background:rgba(255,255,255,.05); }
+        .sb-group summary::-webkit-details-marker { display:none; }
+        .sb-group summary::after { content:'\25B8'; transition:transform .15s; }
+        .sb-group[open] summary::after { transform:rotate(90deg); }
+        .sb-group[open] summary { margin-bottom:.4rem; color:#fff; }
         .sidebar-logout {
             display:flex; align-items:center; gap:.65rem;
             padding:.6rem .85rem; margin:.5rem 1rem 1rem;
@@ -286,12 +293,6 @@
         <a href="{% url 'momo_oversight' %}" class="sidebar-link">
             <span class="icon">💳</span> Momo Oversight
         </a>
-        <a href="{% url 'daily_sales_report' %}" class="sidebar-link">
-            <span class="icon">📈</span> Daily Sales Report
-        </a>
-        <a href="{% url 'director_all_activities' %}" class="sidebar-link">
-            <span class="icon">🏪</span> All Branch Activities
-        </a>
     </div>
     <div class="sidebar-divider"></div>
     <div class="sidebar-section">
@@ -307,26 +308,9 @@
         </a>
     </div>
     <div class="sidebar-divider"></div>
-    <div class="sidebar-section">
-        <div class="sidebar-section-label">People & Reports</div>
-        <a href="{% url 'director_attendance_dashboard' %}" class="sidebar-link">
-            <span class="icon">📅</span> Staff Attendance
-        </a>
-        <a href="{% url 'customer_crm' %}" class="sidebar-link">
-            <span class="icon">👥</span> Customer CRM
-        </a>
-        <a href="{% url 'commission_tracking' %}" class="sidebar-link">
-            <span class="icon">💰</span> Commission Tracking
-        </a>
-            <a href="{% url 'catalog_management' %}" class="sidebar-link">
-                <span class="icon">🛍️</span> Catalog Management
-            </a>
-            <a href="{% url 'online_sales_overview' %}" class="sidebar-link">
-                <span class="icon">📱</span> Online Sales
-            </a>
-            <a href="{% url 'stock_transfer' %}" class="sidebar-link">
-                <span class="icon">🔄</span> Stock Transfer
-            </a>
+    <div class="sidebar-section">{# SIDEBAR_GROUPS_V1 #}
+        <details class="sb-group" data-g="mc">
+            <summary>📺 MultiChoice</summary>
             <a href="{% url 'mc_subscription_retention' %}" class="sidebar-link">
                 <span class="icon">📺</span> MC Retention
             </a>
@@ -345,6 +329,44 @@
             <a href="{% url 'mc_sales_admin' %}" class="sidebar-link">{# MC_ADMIN_V1 #}
                 <span class="icon">🗂️</span> MC Sales &amp; Voids
             </a>
+        </details>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">{# SIDEBAR_GROUPS_V1 #}
+        <details class="sb-group" data-g="retail">
+            <summary>🛒 Retail &amp; Sales</summary>
+            <a href="{% url 'daily_sales_report' %}" class="sidebar-link">
+            <span class="icon">📈</span> Daily Sales Report
+        </a>
+        <a href="{% url 'director_all_activities' %}" class="sidebar-link">
+            <span class="icon">🏪</span> All Branch Activities
+        </a>
+            <a href="{% url 'online_sales_overview' %}" class="sidebar-link">
+                <span class="icon">📱</span> Online Sales
+            </a>
+            <a href="{% url 'catalog_management' %}" class="sidebar-link">
+                <span class="icon">🛍️</span> Catalog Management
+            </a>
+        <a href="{% url 'manage_price_floors' %}" class="sidebar-link">
+            <span class="icon">🛡️</span> Price Floors
+        </a>
+            <a href="{% url 'stock_transfer' %}" class="sidebar-link">
+                <span class="icon">🔄</span> Stock Transfer
+            </a>
+        </details>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+        <div class="sidebar-section-label">People & Reports</div>
+        <a href="{% url 'director_attendance_dashboard' %}" class="sidebar-link">
+            <span class="icon">📅</span> Staff Attendance
+        </a>
+        <a href="{% url 'customer_crm' %}" class="sidebar-link">
+            <span class="icon">👥</span> Customer CRM
+        </a>
+        <a href="{% url 'commission_tracking' %}" class="sidebar-link">
+            <span class="icon">💰</span> Commission Tracking
+        </a>
         <a href="{% url 'manage_branch_locations' %}" class="sidebar-link">
             <span class="icon">📍</span> Branch Locations
         </a>
@@ -356,9 +378,6 @@
         </a>
         <a href="{% url 'payroll_deduction_summary' %}" class="sidebar-link">
             <span class="icon">💸</span> Payroll Deductions
-        </a>
-        <a href="{% url 'manage_price_floors' %}" class="sidebar-link">
-            <span class="icon">🛡️</span> Price Floors
         </a>
         <a href="{% url 'backup_history_view' %}" class="sidebar-link">
             <span class="icon">📤</span> Backups
@@ -649,7 +668,16 @@
         <a href="{% url 'purchase_order_list' %}" class="sidebar-link">
             <span class="icon">📦</span> Purchase Orders
         </a>
-        <a href="{% url 'mc_renewals' %}" class="sidebar-link">{# MC_RENEWALS_V1 #}
+        <a href="{% url 'catalog_management' %}" class="sidebar-link">
+            <span class="icon">🛍️</span> Catalog Management
+        </a>
+    
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">{# SIDEBAR_GROUPS_V1 #}
+        <details class="sb-group" data-g="mc">
+            <summary>📺 MultiChoice</summary>
+            <a href="{% url 'mc_renewals' %}" class="sidebar-link">{# MC_RENEWALS_V1 #}
             <span class="icon">🔔</span> MultiChoice Renewals
         </a>
         <a href="{% url 'mc_commission_review' %}" class="sidebar-link">{# MC_COMMISSION_V2 #}
@@ -658,9 +686,7 @@
         <a href="{% url 'mc_sales_admin' %}" class="sidebar-link">{# MC_ADMIN_V1 #}
             <span class="icon">🗂️</span> MC Sales &amp; Voids
         </a>
-        <a href="{% url 'catalog_management' %}" class="sidebar-link">
-            <span class="icon">🛍️</span> Catalog Management
-        </a>
+        </details>
     </div>
     <div class="sidebar-divider"></div>
     <div class="sidebar-section">
@@ -780,6 +806,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     // Highlight the active sidebar link
     var path = window.location.pathname;
+    (function(){ /* SIDEBAR_GROUPS_V1 */
+        var gs = document.querySelectorAll('.sb-group');
+        gs.forEach(function(g){
+            var k = 'sbg_' + g.getAttribute('data-g'), v = null;
+            try { v = localStorage.getItem(k); } catch(e) {}
+            if (v === '1') g.open = true;
+            g.addEventListener('toggle', function(){ try { localStorage.setItem(k, g.open ? '1' : '0'); } catch(e) {} });
+        });
+        window.addEventListener('DOMContentLoaded', function(){
+            gs.forEach(function(g){ if (g.querySelector('.sidebar-link.active')) g.open = true; });
+        });
+    })();
     document.querySelectorAll('.sidebar-link').forEach(function(l) {
         var href = l.getAttribute('href');
         if (href && href === path) {
