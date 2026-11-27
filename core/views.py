@@ -966,15 +966,15 @@ def upload_retail_csv(request):
         if not csv_file:
             messages.error(request, "No file uploaded.")
             return redirect("retail_dashboard")
-        if not csv_file.name.endswith(".csv"):
-            messages.error(request, "Please upload a .csv file only.")
+        if not csv_file.name.lower().endswith((".csv", ".xlsx")):  # STOCK_TEMPLATE_V1
+            messages.error(request, "Please upload the Excel template (.xlsx) or a .csv file.")
             return redirect("retail_dashboard")
         if csv_file.size > 5 * 1024 * 1024:
             messages.error(request, "File too large. Maximum 5MB.")
             return redirect("retail_dashboard")
         try:
-            decoded = csv_file.read().decode("utf-8").splitlines()
-            reader = csv.DictReader(decoded)
+            from core.stock_template import read_upload_rows
+            reader = read_upload_rows(csv_file)
             count = 0
             errors = []
             for i, row in enumerate(reader, start=2):
@@ -1044,16 +1044,16 @@ def upload_manager_csv(request):
         if not csv_file:
             messages.error(request, "No file uploaded.")
             return redirect("manager_dashboard")
-        if not csv_file.name.endswith(".csv"):
-            messages.error(request, "Please upload a .csv file only.")
+        if not csv_file.name.lower().endswith((".csv", ".xlsx")):  # STOCK_TEMPLATE_V1
+            messages.error(request, "Please upload the Excel template (.xlsx) or a .csv file.")
             return redirect("manager_dashboard")
         if csv_file.size > 5 * 1024 * 1024:
             messages.error(request, "File too large. Maximum 5MB.")
             return redirect("manager_dashboard")
         try:
             branch = request.user.branch
-            decoded = csv_file.read().decode("utf-8").splitlines()
-            reader = csv.DictReader(decoded)
+            from core.stock_template import read_upload_rows
+            reader = read_upload_rows(csv_file)
             count = 0
             errors = []
             for i, row in enumerate(reader, start=2):
@@ -1124,15 +1124,15 @@ def upload_director_csv(request):
         if not csv_file:
             messages.error(request, "No file uploaded.")
             return redirect("director_safe_stock")
-        if not csv_file.name.endswith(".csv"):
-            messages.error(request, "Please upload a .csv file only.")
+        if not csv_file.name.lower().endswith((".csv", ".xlsx")):  # STOCK_TEMPLATE_V1
+            messages.error(request, "Please upload the Excel template (.xlsx) or a .csv file.")
             return redirect("director_safe_stock")
         if csv_file.size > 5 * 1024 * 1024:
             messages.error(request, "File too large. Maximum 5MB.")
             return redirect("director_safe_stock")
         try:
-            decoded = csv_file.read().decode("utf-8").splitlines()
-            reader = csv.DictReader(decoded)
+            from core.stock_template import read_upload_rows
+            reader = read_upload_rows(csv_file)
             count = 0
             errors = []
             for i, row in enumerate(reader, start=2):

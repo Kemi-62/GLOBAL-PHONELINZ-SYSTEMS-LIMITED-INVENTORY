@@ -518,11 +518,12 @@
   <!-- Manager Bulk Upload -->
     <div class="card">
       <p class="card-title">📂 Bulk Upload Stock to Branch Safe</p>
+      <a href="{% url 'stock_upload_template' %}" class="btn-sm btn-outline" style="display:inline-block;margin:.2rem 0 .6rem;">⬇️ Download Excel template</a><p style="font-size:.75rem;color:#6b7280;margin:0 0 .8rem;">Fill it in Excel, then upload the .xlsx file below (.csv also works).</p>{# STOCK_TEMPLATE_V1 #}
       <form method="POST" action="{% url 'upload_manager_csv' %}" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="form-group">
           <label>Select CSV File *</label>
-          <input type="file" name="csv_file" accept=".csv" required>
+          <input type="file" name="csv_file" accept=".csv,.xlsx" required>
         </div>
         <button type="submit" class="btn-sm btn-success" style="width:100%;margin-bottom:.8rem;">📤 Upload to Branch Safe</button>
       </form>

@@ -1,6 +1,7 @@
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
 from . import views
+from . import stock_template  # STOCK_TEMPLATE_V1
 from . import stock_approval_views as sav  # STOCK_APPROVALS_V1
 from . import customer_views  # CUSTOMER_HISTORY_V1
 from . import roles_views as rv  # ROLES_V1
@@ -68,6 +69,7 @@ urlpatterns = [
     path('upload-manager-csv/', views.upload_manager_csv, name='upload_manager_csv'),
     path('upload-director-csv/', views.upload_director_csv, name='upload_director_csv'),
     path('upload-stock-csv/', views.upload_stock_csv, name='upload_stock_csv'),
+    path('stock-upload-template/', stock_template.stock_upload_template, name='stock_upload_template'),  # STOCK_TEMPLATE_V1
 
     # Director Safe
     path('director/safe/', views.director_safe_stock, name='director_safe_stock'),
