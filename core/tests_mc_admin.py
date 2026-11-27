@@ -103,3 +103,11 @@ class T(TestCase):
         self.client.force_login(self.mc)
         self.assertNotEqual(self.client.get(reverse("mc_sales_admin")).status_code, 200)
         self.assertEqual(self.client.post(reverse("mc_rebuild_week", args=[self.w.id])).status_code, 403)
+
+    def test_tally_shows_every_week_with_rebuild(self):
+        self.client.force_login(self.d)
+        r = self.client.get(reverse("mc_sales_admin"))
+        self.assertEqual(len(r.context["tally"]), 1)
+        self.assertTrue(r.context["tally"][0]["ok"])
+        self.assertContains(r, "Tallies")
+        self.assertContains(r, "mc-rebuild/%d/" % self.w.id)

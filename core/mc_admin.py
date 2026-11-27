@@ -66,16 +66,23 @@ def mc_sales_admin(request):
     if staff_id: reports = reports.filter(staff_id=staff_id)
     if branch_id: reports = reports.filter(branch_id=branch_id)
     mismatches = []
-    for r in reports[:60]:
+    tally = []
+    for r in reports[:40]:
         want, have = expected_balance(r), shown_balance(r)
-        if want != have or (r.closing_balance is not None and r.closing_balance != want):
-            mismatches.append({"report": r, "should": want, "shows": have, "diff": want - have})
-
+        end = r.week_start_date + timedelta(days=7)
+        spent = sum((x.cost_price for x in m.MultiChoiceSale.objects.filter(
+            staff=r.staff, branch=r.branch, date__gte=r.week_start_date, date__lt=end, is_voided=False)), Decimal("0"))
+        bad = want != have or (r.closing_balance is not None and r.closing_balance != want)
+        row = {"report": r, "funds": (r.opening_balance or 0) + (r.additional_funds or 0), "spent": spent,
+               "should": want, "shows": have, "diff": want - have, "ok": not bad}
+        tally.append(row)
+        if bad:
+            mismatches.append(row)
     pending = m.MultiChoiceVoidRequest.objects.filter(status="PENDING").select_related("sale", "sale__staff", "sale__branch", "requested_by")
     staff_list = m.User.objects.filter(role="MULTICHOICE").order_by("username")
     from core.models import Branch
     return render(request, "director/mc_sales_admin.html", {
-        "page": page, "pending": pending, "mismatches": mismatches, "staff_list": staff_list,
+        "page": page, "pending": pending, "mismatches": mismatches, "tally": tally, "staff_list": staff_list,
         "branches": Branch.objects.all(), "staff_id": staff_id, "branch_id": branch_id, "status": status,
         "date_from": date_from, "date_to": date_to, "q": q,
         "qs": "&".join("%s=%s" % (k, v) for k, v in g.items() if k != "page" and v),
