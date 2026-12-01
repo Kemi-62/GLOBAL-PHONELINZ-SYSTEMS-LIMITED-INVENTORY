@@ -197,6 +197,7 @@ urlpatterns = [
     path('director/mc-late/', mcl.mc_late_review, name='mc_late_review'),  # MC_LATE_V1
     path('director/mc-sales/', mca.mc_sales_admin, name='mc_sales_admin'),  # MC_ADMIN_V1
     path('director/mc-rebuild/<int:report_id>/', mca.mc_rebuild_week, name='mc_rebuild_week'),  # MC_ADMIN_V1
+    path('director/mc-set-balance/<int:report_id>/', mca.mc_set_balance, name='mc_set_balance'),  # MC_SETBAL_V1
     path('multichoice/request-delete/<int:sale_id>/', mca.mc_void_request, name='mc_void_request'),  # MC_VOID_REQ_V1
     path('director/mc-void/<int:pk>/decide/', mca.mc_void_decide, name='mc_void_decide'),  # MC_VOID_REQ_V1
     path('director/mc-late/<int:pk>/decide/', mcl.mc_late_decide, name='mc_late_decide'),  # MC_LATE_V1

@@ -30,6 +30,19 @@
 </div>
 {% endif %}
 
+{% if open_reports %}
+<div class="card">
+  <strong>Set current balance to the real wallet</strong>
+  <p style="font-size:.82rem;color:#6b7280;margin:.3rem 0 .8rem;">Use this when the balance a staff member sees does not match the real MultiChoice wallet (for example because of earlier forgotten sales in a week that is already closed). Type what the wallet really shows. Past weeks and sales are not changed; only the current week is adjusted so the balance becomes exactly that amount. It is logged with your name and reason.</p>
+  <table class="data-table"><thead><tr><th>Staff</th><th>Week</th><th>Balance now</th><th>Real wallet balance</th></tr></thead><tbody>
+  {% for o in open_reports %}<tr><td>{{ o.report.staff.username }}</td><td>{{ o.report.week_start_date|date:"d M Y" }}</td><td>₦{{ o.shows|floatformat:2 }}</td>
+    <td><form method="post" action="{% url 'mc_set_balance' o.report.id %}" style="display:flex;gap:.3rem;flex-wrap:wrap" onsubmit="return confirm('Set {{ o.report.staff.username }} balance to ₦' + this.amount.value + '?')">{% csrf_token %}
+      <input name="amount" required inputmode="decimal" placeholder="e.g. 47100" style="padding:.35rem .5rem;border:1px solid #d1d5db;border-radius:6px;font-size:.8rem;width:110px">
+      <input name="reason" required value="Matched to the real MultiChoice wallet" style="padding:.35rem .5rem;border:1px solid #d1d5db;border-radius:6px;font-size:.8rem;width:220px">
+      <button class="b bp">Set balance</button></form></td></tr>{% endfor %}</tbody></table>
+</div>
+
+{% endif %}
 <div class="card" {% if mismatches %}style="border-left:4px solid #f59e0b;"{% endif %}>
   <strong>Weekly tally{% if mismatches %}: {{ mismatches|length }} week(s) do not match{% else %}: all weeks match{% endif %}</strong>
   <p style="font-size:.82rem;color:#6b7280;margin:.3rem 0 .8rem;">Each week: money available (opening + added funds) minus the cost of every sale that still counts (voided ones excluded, back-dated ones included) should equal the balance the staff sees. Rebuild recalculates a week from its sales and fixes the balance, totals and, for closed weeks, commission. It is safe to press at any time.</p>
@@ -37,7 +50,7 @@
   {% for x in tally %}<tr {% if not x.ok %}style="background:#fffbeb"{% endif %}>
     <td>{{ x.report.staff.username }}</td><td style="white-space:nowrap">{{ x.report.week_start_date|date:"d M Y" }}{% if x.report.is_closed %} (closed){% endif %}</td>
     <td>₦{{ x.funds|floatformat:2 }}</td><td>₦{{ x.spent|floatformat:2 }}</td><td><strong>₦{{ x.should|floatformat:2 }}</strong></td><td>₦{{ x.shows|floatformat:2 }}</td>
-    <td>{% if x.ok %}<span style="color:#15803d;font-weight:700">✓ Tallies</span>{% else %}<span style="color:#b45309;font-weight:700">Off by ₦{{ x.diff|floatformat:2 }}</span>{% endif %}</td>
+    <td>{% if x.ok %}<span style="color:#15803d;font-weight:700">✓ Tallies</span>{% else %}{% if x.diff %}<span style="color:#b45309;font-weight:700">Off by ₦{{ x.diff|floatformat:2 }}</span>{% endif %}{% if x.carry %}<span style="color:#b45309;font-weight:700;display:block">Week of {{ x.carry.week|date:"d M" }} opens at ₦{{ x.carry.opens|floatformat:2 }}, should be ₦{{ x.carry.should|floatformat:2 }}</span>{% endif %}{% endif %}</td>
     <td><form method="post" action="{% url 'mc_rebuild_week' x.report.id %}" onsubmit="return confirm('Rebuild this week from its sales?')">{% csrf_token %}<button class="b {% if x.ok %}bo{% else %}bp{% endif %}">Rebuild</button></form></td>
   </tr>{% empty %}<tr><td colspan="8" style="text-align:center;color:#9ca3af;padding:1rem">No weekly reports yet.</td></tr>{% endfor %}
   </tbody></table></div>

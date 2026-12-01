@@ -143,7 +143,8 @@ def apply_late(late, approver):
         report.refresh_from_db()
         note = "Week of %s: closing N%s -> N%s." % (
             report.week_start_date.strftime("%d %b"), "{:,.2f}".format(old_closing), "{:,.2f}".format(report.closing_balance))
-        extra = adjust_next_check(report, cost)
+        from core.mc_admin import carry_forward  # MC_CARRY_V1
+        extra = (carry_forward(report) + " " + adjust_next_check(report, cost)).strip()
         if late.customer_phone and late.sale_category not in mp.NOT_CUSTOMERS:
             _upsert_customer(phone=late.customer_phone, name=late.customer_name, branch=report.branch,
                              amount=amount, source="MULTICHOICE")

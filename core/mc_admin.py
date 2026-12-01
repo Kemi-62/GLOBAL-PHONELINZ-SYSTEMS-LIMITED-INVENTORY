@@ -45,6 +45,47 @@ def sync_ledger(report, true_balance):
     return True
 
 
+def _next_open_week(report):
+    return m.MultiChoiceWeeklyReport.objects.filter(
+        staff=report.staff, week_start_date__gt=report.week_start_date, is_closed=False).order_by("week_start_date", "id").first()
+
+
+def carry_target(report):
+    """If the next OPEN week was opened by carrying this week's closing forward (not by typing the real wallet
+    balance), return (next_week, what_it_should_open_with) when the two disagree, else None."""
+    from core import mc_weekly as mw
+    nxt = _next_open_week(report)
+    if nxt is None:
+        return None
+    want = mw.closing_of(report)
+    if nxt.opening_balance == want:
+        return None
+    chk = m.MultiChoiceBalanceCheck.objects.filter(weekly_report=nxt).exclude(status="SKIPPED").order_by("-id").first()
+    if chk is not None and chk.actual_balance is not None and nxt.opening_balance == chk.actual_balance - (nxt.additional_funds or 0):
+        return None   # opened with the staff member's REAL wallet balance: already correct by design
+    if m.AuditLog.objects.filter(action="UPDATE", model_name="MultiChoiceWeeklyReport", object_id=nxt.id,
+                                 description__startswith="MC_BALANCE_SET").exists():
+        return None   # a Director set this week to the real wallet balance
+    return nxt, want
+
+
+def carry_forward(report):
+    """Push a corrected closing balance into the following open week so the CURRENT balance drops/rises too.
+    Returns a short note ('' when nothing needed)."""
+    from core.views import _recompute_mc_weekly_balance
+    t = carry_target(report)
+    if t is None:
+        return ""
+    nxt, want = t
+    old = nxt.opening_balance
+    nxt.opening_balance = want
+    nxt.save(update_fields=["opening_balance"])
+    _recompute_mc_weekly_balance(nxt)
+    nxt.refresh_from_db()
+    return "This week's opening moved from N%s to N%s, so the current balance is now N%s." % (
+        "{:,.2f}".format(old), "{:,.2f}".format(want), "{:,.2f}".format(shown_balance(nxt)))
+
+
 @role_required(*APPROVERS)
 def mc_sales_admin(request):
     g = request.GET
@@ -72,17 +113,20 @@ def mc_sales_admin(request):
         end = r.week_start_date + timedelta(days=7)
         spent = sum((x.cost_price for x in m.MultiChoiceSale.objects.filter(
             staff=r.staff, branch=r.branch, date__gte=r.week_start_date, date__lt=end, is_voided=False)), Decimal("0"))
-        bad = want != have or (r.closing_balance is not None and r.closing_balance != want)
+        carry = carry_target(r)
+        bad = want != have or (r.closing_balance is not None and r.closing_balance != want) or carry is not None
         row = {"report": r, "funds": (r.opening_balance or 0) + (r.additional_funds or 0), "spent": spent,
-               "should": want, "shows": have, "diff": want - have, "ok": not bad}
+               "should": want, "shows": have, "diff": want - have, "ok": not bad,
+               "carry": ({"opens": carry[0].opening_balance, "should": carry[1], "week": carry[0].week_start_date} if carry else None)}
         tally.append(row)
         if bad:
             mismatches.append(row)
+    open_reports = [{"report": r, "shows": shown_balance(r)} for r in m.MultiChoiceWeeklyReport.objects.filter(is_closed=False).select_related("staff", "branch").order_by("staff__username", "-week_start_date")]
     pending = m.MultiChoiceVoidRequest.objects.filter(status="PENDING").select_related("sale", "sale__staff", "sale__branch", "requested_by")
     staff_list = m.User.objects.filter(role="MULTICHOICE").order_by("username")
     from core.models import Branch
     return render(request, "director/mc_sales_admin.html", {
-        "page": page, "pending": pending, "mismatches": mismatches, "tally": tally, "staff_list": staff_list,
+        "page": page, "pending": pending, "mismatches": mismatches, "tally": tally, "open_reports": open_reports, "staff_list": staff_list,
         "branches": Branch.objects.all(), "staff_id": staff_id, "branch_id": branch_id, "status": status,
         "date_from": date_from, "date_to": date_to, "q": q,
         "qs": "&".join("%s=%s" % (k, v) for k, v in g.items() if k != "page" and v),
@@ -98,10 +142,11 @@ def mc_rebuild_week(request, report_id):
         before = shown_balance(report)
         _recompute_mc_weekly_balance(report)
         report.refresh_from_db()
+        carried = carry_forward(report)
         messages.success(request, "%s, week of %s rebuilt from the sales that exist: balance N%s -> N%s%s." % (
             report.staff.username, report.week_start_date.strftime("%d %b"), "{:,.2f}".format(before),
             "{:,.2f}".format(shown_balance(report)),
-            (", commission N%s" % "{:,.2f}".format(report.commission or 0)) if report.is_closed else ""))
+            (", commission N%s" % "{:,.2f}".format(report.commission or 0)) if report.is_closed else "") + (" " + carried if carried else ""))
     return redirect(back)
 
 
@@ -179,4 +224,50 @@ def mc_void_decide(request, pk):
     req.save()
     m.Notification.objects.create(recipient=req.requested_by, notif_type="GENERAL", title="Delete request " + req.status.lower(),
                                   message=msg, link="/multichoice/")
+    return redirect(back)
+
+
+@role_required(*APPROVERS)
+def mc_set_balance(request, report_id):
+    """Set the CURRENT balance of a staff member to what the real MultiChoice wallet shows.
+    History is untouched; only this open week's opening figure moves so that opening + funds - sales = the real balance."""
+    from core.views import _recompute_mc_weekly_balance
+    report = get_object_or_404(m.MultiChoiceWeeklyReport, pk=report_id)
+    back = request.META.get("HTTP_REFERER") or "mc_sales_admin"
+    if request.method != "POST":
+        return redirect(back)
+    if report.is_closed:
+        messages.error(request, "That week is closed. Set the balance on the current open week.")
+        return redirect(back)
+    try:
+        amount = Decimal((request.POST.get("amount") or "").replace(",", "").replace("N", "").replace("\u20a6", "").strip())
+    except Exception:
+        messages.error(request, "Type the real wallet balance as a number, e.g. 47100.")
+        return redirect(back)
+    reason = (request.POST.get("reason") or "").strip()
+    if amount < 0 or len(reason) < 5:
+        messages.error(request, "Enter a valid balance and a reason (for example: matched to the real MultiChoice wallet).")
+        return redirect(back)
+    end = report.week_start_date + timedelta(days=7)
+    spent = sum((x.cost_price for x in m.MultiChoiceSale.objects.filter(
+        staff=report.staff, branch=report.branch, date__gte=report.week_start_date, date__lt=end, is_voided=False)), Decimal("0"))
+    old_shown = shown_balance(report)
+    old_opening = report.opening_balance
+    report.opening_balance = amount - (report.additional_funds or 0) + spent
+    report.save(update_fields=["opening_balance"])
+    _recompute_mc_weekly_balance(report)
+    last = m.MultiChoiceBalance.objects.filter(weekly_report=report).order_by("-date", "-time", "-id").first()
+    note = "BALANCE SET to real wallet N%s by %s (was N%s): %s" % (
+        "{:,.2f}".format(amount), request.user.username, "{:,.2f}".format(old_shown), reason[:120])
+    if last is not None and "CORRECTED" in (last.notes or ""):
+        last.notes = note[:200]
+        last.save(update_fields=["notes"])
+    m.log_action(request.user, "UPDATE", "MultiChoiceWeeklyReport", report.id,
+                 "MC_BALANCE_SET %s week %s: balance N%s -> N%s, opening N%s -> N%s. Reason: %s" % (
+                     report.staff.username, report.week_start_date, old_shown, amount, old_opening, report.opening_balance, reason), request)
+    m.Notification.objects.create(
+        recipient=report.staff, notif_type="GENERAL", title="MultiChoice balance updated",
+        message="Your MultiChoice balance was set to N%s to match the real wallet." % "{:,.2f}".format(amount), link="/multichoice/")
+    messages.success(request, "%s: balance set from N%s to N%s." % (
+        report.staff.username, "{:,.2f}".format(old_shown), "{:,.2f}".format(shown_balance(report))))
     return redirect(back)
