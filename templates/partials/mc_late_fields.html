@@ -18,6 +18,7 @@
   <label>Sale type *<select class="ml-in" name="sale_category" required>
     <option value="CUSTOMER" selected>Customer (cost + ₦{{ mc_markup|floatformat:0 }})</option>
     <option value="ACTIVATION">Activation (at cost)</option><option value="OFFICE">Office subscription (at cost)</option><option value="DIRECTOR">Given by Director (at cost)</option></select></label>
+  <label>How did the customer pay? *<select class="ml-in" name="payment_method" required><option value="">Choose…</option><option value="CASH">Cash</option><option value="TRANSFER">Transfer / POS</option></select></label>{# MC_BOOK_V1 #}
   <label>Amount paid to MultiChoice (₦) *<input class="ml-in" type="number" name="cost_price" step="0.01" min="1" required placeholder="e.g. 4500"></label>
   <label style="flex:2 1 320px;">Why was it missed? *<input class="ml-in" type="text" name="reason" required maxlength="500" placeholder="e.g. forgot on Thursday, paid from MultiChoice app"></label>
 </div>

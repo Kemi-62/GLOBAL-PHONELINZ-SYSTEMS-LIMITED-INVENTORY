@@ -98,6 +98,12 @@ class BrevoEmailBackend(BaseEmailBackend):
 
         if cc_list:
             payload['cc'] = cc_list
+        atts = getattr(message, 'attachments', None) or []  # MC_BOOK_V1: report attachments
+        if atts:
+            import base64
+            payload['attachment'] = [
+                {'name': a[0], 'content': base64.b64encode(a[1] if isinstance(a[1], bytes) else str(a[1]).encode('utf-8')).decode('ascii')}
+                for a in atts if isinstance(a, (tuple, list)) and len(a) >= 2]
         if bcc_list:
             payload['bcc'] = bcc_list
 

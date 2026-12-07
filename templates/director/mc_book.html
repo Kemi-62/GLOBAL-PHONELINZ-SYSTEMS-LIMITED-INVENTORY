@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.bk-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1.1rem 1.3rem;margin-bottom:1.1rem}
+.bk-t{width:100%;border-collapse:collapse;font-size:.84rem}
+.bk-t th{background:#004F9F;color:#fff;padding:.5rem .7rem;text-align:left}
+.bk-t td{padding:.45rem .7rem;border-bottom:1px solid #f3f4f6;color:#374151;vertical-align:top}
+.bk-t .n{text-align:right;white-space:nowrap}.bk-t .tot td{font-weight:800;border-top:2px solid #004F9F;background:#f8fafc}
+.bk-f{display:flex;gap:.55rem;flex-wrap:wrap;align-items:flex-end}
+.bk-f label{font-size:.72rem;font-weight:700;display:block;margin-bottom:.15rem;color:#374151}
+.bk-f input,.bk-f select{padding:.42rem .6rem;border:1px solid #d1d5db;border-radius:6px;font-size:.82rem}
+.bk-b{padding:.42rem .85rem;font-size:.8rem;border-radius:6px;border:0;cursor:pointer;font-weight:700;text-decoration:none;display:inline-block}
+.bk-p{background:#004F9F;color:#fff}.bk-o{border:1px solid #d1d5db;background:#fff;color:#374151}.bk-g{background:#15803d;color:#fff}.bk-r{background:#dc2626;color:#fff}
+.bk-note{font-size:.72rem;color:#9ca3af;display:block}
+.bk-2{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}@media(max-width:800px){.bk-2{grid-template-columns:1fr}}
+.bk-ok{background:#dcfce7;color:#166534;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:800}
+.bk-bad{background:#fee2e2;color:#991b1b;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:800}
+@media print{.no-print,.sidebar,nav,header{display:none!important}.bk-card{break-inside:avoid;border:0}body{background:#fff}}
+</style>
+<h2 style="color:#004F9F;margin:0 0 .3rem;">MultiChoice Account Book</h2>
+<p style="color:#6b7280;font-size:.84rem;margin:0 0 1rem;">{{ d1|date:"d M Y" }} to {{ d2|date:"d M Y" }} · {% if staff_id %}one staff member{% else %}all MultiChoice staff{% endif %}{% if locked_now %} · <span class="bk-ok" style="background:#e0e7ff;color:#3730a3">includes a closed month</span>{% endif %}</p>
+
+<div class="bk-card no-print">
+  <form method="get" class="bk-f">
+    <div><label>Staff</label><select name="staff"><option value="">All staff</option>{% for s in staff_list %}<option value="{{ s.id }}" {% if staff_id == s.id %}selected{% endif %}>{{ s.username }}</option>{% endfor %}</select></div>
+    <div><label>From</label><input type="date" name="from" value="{{ d1|date:'Y-m-d' }}"></div>
+    <div><label>To</label><input type="date" name="to" value="{{ d2|date:'Y-m-d' }}"></div>
+    <button class="bk-b bk-p">Show</button>
+    <a class="bk-b bk-o" href="?preset=week{% if staff_id %}&staff={{ staff_id }}{% endif %}">This week</a>
+    <a class="bk-b bk-o" href="?preset=lastweek{% if staff_id %}&staff={{ staff_id }}{% endif %}">Last week</a>
+    <a class="bk-b bk-o" href="?preset=month{% if staff_id %}&staff={{ staff_id }}{% endif %}">This month</a>
+    <a class="bk-b bk-o" href="?preset=lastmonth{% if staff_id %}&staff={{ staff_id }}{% endif %}">Last month</a>
+  </form>
+  <form method="get" class="bk-f" style="margin-top:.8rem;padding-top:.8rem;border-top:1px dashed #e5e7eb">
+    {% if staff_id %}<input type="hidden" name="staff" value="{{ staff_id }}">{% endif %}
+    <div><label>Prepare the account as at this date</label><input type="date" name="asat" value="{{ d2|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+    <button class="bk-b bk-g">📒 Prepare account</button>
+    <span style="font-size:.74rem;color:#6b7280">Month start up to that date. Use it whenever someone asks for the books.</span>
+  </form>
+  <div class="bk-f" style="margin-top:.8rem">
+    <a class="bk-b bk-o" href="{% url 'mc_book_export' %}?{{ qs }}{% if not qs %}preset={{ preset }}{% endif %}">⬇️ Excel (all dated lines)</a>
+    <button class="bk-b bk-o" onclick="window.print()">🖨️ Print / Save as PDF</button>
+    <form method="post" action="{% url 'mc_book_email' %}?{{ qs }}" class="bk-f">{% csrf_token %}<input name="to" placeholder="email (blank = default list)" style="width:220px"><button class="bk-b bk-o">✉️ Email this account</button></form>
+  </div>
+</div>
+
+<div class="bk-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><strong>Account</strong>
+    {% if book.balanced %}<span class="bk-ok">✓ Both sides balance</span>{% else %}<span class="bk-bad">Sides do not balance</span>{% endif %}</div>
+  <table class="bk-t"><thead><tr><th>Receipts / what we had</th><th class="n">₦</th><th>Payments / where it went</th><th class="n">₦</th></tr></thead><tbody>
+  {% for l, r in pairs %}<tr>
+    <td>{% if l %}{{ l.0 }}{% if l.2 %}<span class="bk-note">{{ l.2 }}</span>{% endif %}{% endif %}</td><td class="n">{% if l %}{{ l.1|floatformat:2 }}{% endif %}</td>
+    <td>{% if r %}{{ r.0 }}{% if r.2 %}<span class="bk-note">{{ r.2 }}</span>{% endif %}{% endif %}</td><td class="n">{% if r %}{{ r.1|floatformat:2 }}{% endif %}</td></tr>{% endfor %}
+  <tr class="tot"><td>Total</td><td class="n">{{ book.left_total|floatformat:2 }}</td><td>Total</td><td class="n">{{ book.right_total|floatformat:2 }}</td></tr></tbody></table>
+  <p style="font-size:.78rem;color:#6b7280;margin:.7rem 0 0">{{ book.wallet_note }}{% if book.T.unclassified_count %} · <strong>{{ book.T.unclassified_count }}</strong> earlier sale(s) worth ₦{{ book.T.unclassified_sub|add:book.T.unclassified_hw|floatformat:2 }} have no payment method recorded, so they are not in cash or transfers.{% endif %}</p>
+</div>
+
+<div class="bk-2">
+  <div class="bk-card"><strong>Income statement</strong>
+    <table class="bk-t" style="margin-top:.5rem"><tbody>
+      <tr><td>Commission</td><td class="n">{{ book.income.commission|floatformat:2 }}</td></tr>
+      <tr><td>Service charges</td><td class="n">{{ book.income.service|floatformat:2 }}</td></tr>
+      <tr><td>Hardware / decoder sales</td><td class="n">{{ book.income.hardware|floatformat:2 }}</td></tr>
+      <tr class="tot"><td>Total income</td><td class="n">{{ book.income.gross|floatformat:2 }}</td></tr>
+      <tr><td>Less: Activation</td><td class="n">{{ book.income.activation|floatformat:2 }}</td></tr>
+      <tr><td>Less: Office subscription</td><td class="n">{{ book.income.office|floatformat:2 }}</td></tr>
+      <tr><td>Less: Expenses</td><td class="n">{{ book.income.expenses|floatformat:2 }}</td></tr>
+      <tr class="tot"><td>Net result</td><td class="n">{{ book.income.net|floatformat:2 }}</td></tr></tbody></table>
+    <p style="font-size:.72rem;color:#9ca3af;margin:.5rem 0 0">Subscription money passing through to MultiChoice is not income. The cost of the decoders sold is not recorded yet, so net result is before hardware purchase cost. Subscriptions given by the Director (₦{{ book.income.director_gifts|floatformat:2 }}) are not charged here.</p></div>
+  <div class="bk-card"><strong>Director's account (loan)</strong>
+    <table class="bk-t" style="margin-top:.5rem"><tbody>
+      <tr><td>Owed to Director at start</td><td class="n">{{ book.director.open|floatformat:2 }}</td></tr>
+      <tr><td>Top-ups put in</td><td class="n">{{ book.director.topups|floatformat:2 }}</td></tr>
+      <tr><td>Opening adjustment</td><td class="n">{{ book.director.adj|floatformat:2 }}</td></tr>
+      <tr><td>Repaid by hand-over</td><td class="n">{{ book.director.repaid|floatformat:2 }}</td></tr>
+      <tr class="tot"><td>Owed to Director at end</td><td class="n">{{ book.director.close|floatformat:2 }}</td></tr>
+      <tr><td>Drawings (not a repayment)</td><td class="n">{{ book.director.drawings|floatformat:2 }}</td></tr></tbody></table></div>
+</div>
+
+<div class="bk-card"><strong>Month analysis</strong> <span class="bk-note" style="display:inline">against {{ prev_label }}</span>
+  <table class="bk-t" style="margin-top:.5rem"><thead><tr><th></th><th class="n">This period</th><th class="n">Before</th><th class="n">Change</th><th class="n">%</th></tr></thead><tbody>
+  {% for c in compare %}<tr><td>{{ c.label }}</td><td class="n">{{ c.now|floatformat:2 }}</td><td class="n">{{ c.before|floatformat:2 }}</td><td class="n" style="color:{% if c.change < 0 %}#b91c1c{% else %}#15803d{% endif %}">{{ c.change|floatformat:2 }}</td><td class="n">{% if c.pct is not None %}{{ c.pct|floatformat:0 }}%{% else %}-{% endif %}</td></tr>{% endfor %}</tbody></table>
+  <div class="bk-2" style="margin-top:1rem"><div><strong style="font-size:.85rem">By staff</strong>
+    <table class="bk-t" style="margin-top:.4rem"><thead><tr><th>Staff</th><th class="n">Sold</th><th class="n">Service</th><th class="n">Commission</th><th class="n">Hardware</th><th class="n">Net</th></tr></thead><tbody>
+    {% for r in book.per_staff %}<tr><td>{{ r.staff }}</td><td class="n">{{ r.sales }}</td><td class="n">{{ r.service|floatformat:0 }}</td><td class="n">{{ r.commission|floatformat:0 }}</td><td class="n">{{ r.hardware|floatformat:0 }}</td><td class="n">{{ r.net|floatformat:0 }}</td></tr>{% endfor %}</tbody></table></div>
+    <div><strong style="font-size:.85rem">Expenses by category</strong>
+    <table class="bk-t" style="margin-top:.4rem"><tbody>{% for r in book.expenses_by_cat %}<tr><td>{{ r.category|default:"Other" }}</td><td class="n">{{ r.t|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="2" style="color:#9ca3af">No approved expenses.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+
+{% if pending %}<div class="bk-card no-print" style="border-left:4px solid #f59e0b"><strong>Expenses waiting for approval ({{ pending|length }})</strong>
+  <table class="bk-t" style="margin-top:.5rem"><thead><tr><th>Date</th><th>Staff</th><th>What for</th><th class="n">₦</th><th>Receipt</th><th></th></tr></thead><tbody>
+  {% for e in pending %}<tr><td>{{ e.entry_date|date:"d M" }}</td><td>{{ e.staff.username }}</td><td>{{ e.category }}: {{ e.description }}</td><td class="n">{{ e.amount|floatformat:2 }}</td>
+   <td>{% if e.receipt %}<a href="{{ e.receipt.url }}" target="_blank">view</a>{% else %}<span style="color:#b45309">none</span>{% endif %}</td>
+   <td><form method="post" action="{% url 'mc_book_decide' e.id %}" class="bk-f">{% csrf_token %}<input name="note" placeholder="note" style="width:110px"><button name="action" value="approve" class="bk-b bk-p">Approve</button><button name="action" value="reject" class="bk-b bk-o">Decline</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+<div class="bk-card no-print"><strong>Record an entry</strong>
+  <form method="post" action="{% url 'mc_book_entry' %}" enctype="multipart/form-data" class="bk-f" style="margin-top:.6rem">{% csrf_token %}
+    <div><label>What *</label><select name="kind" id="bk-kind" required onchange="bkKind()">
+      <option value="EXPENSE">Expense (from cash in hand)</option>
+      {% if is_director %}<option value="HANDOVER">Hand-over to Director</option><option value="OPENING_CASH">Opening cash at hand</option><option value="OPENING_BANK">Opening transfers / POS balance</option><option value="OPENING_LOAN">Adjustment to Director's loan (opening)</option>{% endif %}</select></div>
+    <div><label>Staff *</label><select name="staff" required>{% for s in staff_list %}<option value="{{ s.id }}" {% if staff_id == s.id %}selected{% endif %}>{{ s.username }}</option>{% endfor %}</select></div>
+    <div><label>Date *</label><input type="date" name="entry_date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
+    <div><label>Amount (₦) *</label><input name="amount" required inputmode="decimal" style="width:110px"></div>
+    <div id="bk-exp"><label>Category</label><select name="category">{% for c in expense_categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+    <div id="bk-ho" style="display:none"><label>Hand-over is</label><select name="handover_type"><option value="LOAN">Repayment of top-ups (loan)</option><option value="DRAWINGS">Drawings</option></select></div>
+    <div id="bk-from" style="display:none"><label>Taken from</label><select name="from_account"><option value="CASH">Cash at hand</option><option value="BANK">Transfers / POS</option></select></div>
+    <div><label>Note *</label><input name="description" maxlength="300" style="width:230px" placeholder="what it was for" required></div>
+    <div><label>Receipt</label><input type="file" name="receipt" accept="image/*"></div>
+    <button class="bk-b bk-p">Save entry</button></form>
+  <script>function bkKind(){var k=document.getElementById('bk-kind').value;document.getElementById('bk-exp').style.display=k==='EXPENSE'?'':'none';document.getElementById('bk-ho').style.display=k==='HANDOVER'?'':'none';document.getElementById('bk-from').style.display=k==='HANDOVER'?'':'none';}bkKind();</script></div>
+
+<div class="bk-card" style="overflow-x:auto"><strong>Dated entries in this period</strong>
+  <table class="bk-t" style="margin-top:.5rem"><thead><tr><th>Date</th><th>Staff</th><th>What</th><th>Detail</th><th class="n">₦</th><th>Status</th><th class="no-print"></th></tr></thead><tbody>
+  {% for e in entries %}<tr><td>{{ e.entry_date|date:"d M Y" }}</td><td>{{ e.staff.username }}</td><td>{{ e.get_kind_display }}</td>
+   <td>{{ e.category }}{% if e.from_account %} · from {{ e.from_account|lower }}{% endif %} {{ e.description }}{% if e.receipt %} · <a href="{{ e.receipt.url }}" target="_blank">receipt</a>{% endif %}<span class="bk-note">by {{ e.created_by.username|default:"-" }}{% if e.decided_by %} · approved by {{ e.decided_by.username }}{% endif %}</span></td>
+   <td class="n">{{ e.amount|floatformat:2 }}</td><td>{{ e.get_status_display }}</td>
+   <td class="no-print">{% if is_director and e.kind != "TOPUP" %}<form method="post" action="{% url 'mc_book_entry_delete' e.id %}" onsubmit="return confirm('Remove this entry?')">{% csrf_token %}<button class="bk-b bk-o">Remove</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" style="color:#9ca3af;text-align:center;padding:1rem">No entries in this period. Sales, hardware sales, top-ups and commission appear in the account above automatically.</td></tr>{% endfor %}</tbody></table></div>
+
+{% if is_director %}<div class="bk-card no-print"><strong>Close a month</strong>
+  <p style="font-size:.8rem;color:#6b7280;margin:.3rem 0 .7rem">A closed month cannot be changed: no new sales, voids, late sales, expenses or hand-overs dated inside it. Reopening needs a reason and is logged.</p>
+  <table class="bk-t"><tbody>{% for r in month_rows %}<tr><td style="width:160px">{{ r.month|date:"F Y" }}</td>
+   <td>{% if r.lock %}<span class="bk-ok" style="background:#e0e7ff;color:#3730a3">🔒 Closed {{ r.lock.locked_at|date:"d M Y" }} by {{ r.lock.locked_by.username|default:"-" }}</span>{% else %}Open{% if r.was and r.was.reopen_reason %} <span class="bk-note" style="display:inline">(reopened: {{ r.was.reopen_reason }})</span>{% endif %}{% endif %}</td>
+   <td>{% if r.lock %}<form method="post" action="{% url 'mc_period_lock' %}" class="bk-f">{% csrf_token %}<input type="hidden" name="month" value="{{ r.month|date:'Y-m-d' }}"><input name="reason" placeholder="reason to reopen" required style="width:200px"><button name="action" value="unlock" class="bk-b bk-o">Reopen</button></form>
+     {% else %}<form method="post" action="{% url 'mc_period_lock' %}" onsubmit="return confirm('Close {{ r.month|date:"F Y" }}? It cannot be changed afterwards unless you reopen it.')">{% csrf_token %}<input type="hidden" name="month" value="{{ r.month|date:'Y-m-d' }}"><button name="action" value="lock" class="bk-b bk-r">Close month</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

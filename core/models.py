@@ -286,6 +286,7 @@ class MultiChoiceSale(models.Model):
     months_paid = models.PositiveSmallIntegerField(default=1, help_text="How many months this payment covers (used for renewal reminders).")  # MC_RENEWALS_V2
     sale_category = models.CharField(max_length=12, default="CUSTOMER", choices=(("CUSTOMER", "Customer subscription"), ("ACTIVATION", "Activation"), ("OFFICE", "Office subscription"), ("DIRECTOR", "Given by Director")))  # MC_PRICING_V1
     markup_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # MC_COMMISSION_V1: the service charge inside amount
+    payment_method = models.CharField(max_length=10, default="UNKNOWN", choices=(("CASH", "Cash"), ("TRANSFER", "Transfer / POS"), ("UNKNOWN", "Not recorded")))  # MC_BOOK_V1
     transaction_type = models.CharField(
         max_length=20,
         choices=(
@@ -533,6 +534,7 @@ class MultiChoiceHardwareSale(models.Model):
     customer_name = models.CharField(max_length=150, blank=True, default='')
     customer_phone = models.CharField(max_length=20, blank=True, default='')
     notes = models.TextField(blank=True, default='')
+    payment_method = models.CharField(max_length=10, default="UNKNOWN", choices=(("CASH", "Cash"), ("TRANSFER", "Transfer / POS"), ("UNKNOWN", "Not recorded")))  # MC_BOOK_V1
     date = models.DateField(auto_now_add=True)
     time = models.TimeField(auto_now_add=True)
 
@@ -1647,6 +1649,7 @@ class MultiChoiceLateSale(models.Model):  # MC_LATE_V1
     sale_category = models.CharField(max_length=12, default="CUSTOMER")
     cost_price = models.DecimalField(max_digits=12, decimal_places=2)
     reason = models.TextField(blank=True, default='')
+    payment_method = models.CharField(max_length=10, default="UNKNOWN", choices=(("CASH", "Cash"), ("TRANSFER", "Transfer / POS"), ("UNKNOWN", "Not recorded")))  # MC_BOOK_V1
     status = models.CharField(max_length=10, choices=STATUS, default="PENDING")
     requested_at = models.DateTimeField(auto_now_add=True)
     decided_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
@@ -1680,3 +1683,57 @@ class MultiChoiceVoidRequest(models.Model):  # MC_VOID_REQ_V1
 
     def __str__(self):
         return "void %s by %s (%s)" % (self.sale_id, self.requested_by_id, self.status)
+
+
+class MultiChoiceBookEntry(models.Model):  # MC_BOOK_V1
+    """A dated money entry for the MultiChoice account book. Sales, hardware sales and commission come from their own
+    records; this table holds everything else: expenses, hand-overs to the Director, drawings and opening balances."""
+    KINDS = (
+        ("EXPENSE", "Expense (from cash in hand)"),
+        ("HANDOVER", "Hand-over to Director"),
+        ("OPENING_CASH", "Opening cash at hand"),
+        ("OPENING_BANK", "Opening transfers / POS balance"),
+        ("OPENING_LOAN", "Adjustment to Director's loan (opening)"),
+        ("TOPUP", "Wallet top-up (Director's loan)"),
+    )
+    STATUS = (("PENDING", "Waiting for approval"), ("APPROVED", "Approved"), ("REJECTED", "Declined"))
+    kind = models.CharField(max_length=14, choices=KINDS)
+    entry_date = models.DateField()
+    staff = models.ForeignKey('User', on_delete=models.CASCADE, related_name='mc_book_entries')
+    branch = models.ForeignKey('Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    category = models.CharField(max_length=40, blank=True, default='', help_text="Expense category, or LOAN / DRAWINGS and CASH / BANK for hand-overs")
+    from_account = models.CharField(max_length=6, blank=True, default='', help_text="CASH or BANK (hand-overs)")
+    description = models.CharField(max_length=300, blank=True, default='')
+    receipt = models.ImageField(upload_to='mc_book_receipts/', null=True, blank=True)
+    weekly_report = models.ForeignKey('MultiChoiceWeeklyReport', on_delete=models.SET_NULL, null=True, blank=True, related_name='book_entries')
+    status = models.CharField(max_length=10, choices=STATUS, default="APPROVED")
+    created_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['-entry_date', '-id']
+
+    def __str__(self):
+        return "%s %s %s" % (self.kind, self.entry_date, self.amount)
+
+
+class MultiChoicePeriodLock(models.Model):  # MC_BOOK_V1
+    """A closed month. While locked, nothing dated inside that month can be added, voided or back-dated."""
+    month = models.DateField(unique=True, help_text="Always the 1st of the month")
+    is_locked = models.BooleanField(default=True)
+    locked_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    locked_at = models.DateTimeField(null=True, blank=True)
+    summary = models.TextField(blank=True, default='', help_text="Figures at the moment of closing (JSON)")
+    reopened_by = models.ForeignKey('User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    reopened_at = models.DateTimeField(null=True, blank=True)
+    reopen_reason = models.CharField(max_length=300, blank=True, default='')
+
+    class Meta:
+        ordering = ['-month']
+
+    def __str__(self):
+        return "%s %s" % (self.month, "locked" if self.is_locked else "open")

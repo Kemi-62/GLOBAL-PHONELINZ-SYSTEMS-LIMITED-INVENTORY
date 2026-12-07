@@ -48,6 +48,12 @@ def clean(post, staff):
     pkg = (post.get("package_type") or "").strip()
     if not name or not pkg:
         return None, "Customer name and package are required."
+    from core import mc_book as _mb  # MC_BOOK_V1
+    if _mb.is_locked(sale_date):
+        return None, _mb.lock_message(sale_date)
+    pay = _mb.clean_pay(post.get("payment_method"))
+    if pay is None:
+        return None, "Choose how the customer paid: Cash or Transfer / POS."
     service = post.get("service_type") if post.get("service_type") in SERVICES else "DSTV"
     trans = post.get("transaction_type") if post.get("transaction_type") in TRANSACTIONS else "NEW"
     try:
@@ -65,7 +71,7 @@ def clean(post, staff):
         iuc_number=(post.get("iuc_number") or "").strip()[:100] or None,
         service_type=service, package_type=pkg[:100], transaction_type=trans, months_paid=months,
         sale_category=mp.clean_category(post.get("sale_category")), cost_price=cost,
-        reason=(post.get("reason") or "").strip()[:500]), None
+        reason=(post.get("reason") or "").strip()[:500], payment_method=pay), None
 
 
 def _duplicate(data):
@@ -118,6 +124,9 @@ def adjust_next_check(report, cost):
 def apply_late(late, approver):
     """Create the real sale for an approved late entry. Returns a note for the Director."""
     from core.views import _recompute_mc_weekly_balance, _upsert_customer
+    from core import mc_book as _mb  # MC_BOOK_V1
+    if _mb.is_locked(late.sale_date):
+        raise ValueError(_mb.lock_message(late.sale_date))
     report = m.MultiChoiceWeeklyReport.objects.filter(
         staff=late.staff, week_start_date=week_start(late.sale_date)).order_by("-id").first()
     if report is None:
@@ -130,7 +139,7 @@ def apply_late(late, approver):
             customer_phone=late.customer_phone, iuc_number=late.iuc_number, service_type=late.service_type,
             package_type=late.package_type, transaction_type=late.transaction_type, months_paid=late.months_paid,
             sale_category=late.sale_category, markup_amount=mp.markup_for(late.sale_category),
-            cost_price=cost, amount=amount)
+            cost_price=cost, amount=amount, payment_method=late.payment_method)  # MC_BOOK_V1
         m.MultiChoiceSale.objects.filter(pk=sale.pk).update(date=late.sale_date, time=time(12, 0))
         before = report.closing_balance if report.closing_balance is not None else (
             report.opening_balance + report.additional_funds)

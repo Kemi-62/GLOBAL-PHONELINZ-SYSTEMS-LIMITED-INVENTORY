@@ -1588,6 +1588,11 @@ def void_multichoice_sale(request, sale_id):
         messages.info(request, "This sale has already been voided.")
         return redirect(fallback_url)
 
+    from core import mc_book as _mb  # MC_BOOK_V1
+    if _mb.is_locked(sale.date):
+        messages.error(request, _mb.lock_message(sale.date))
+        return redirect(fallback_url)
+
     if request.method == "POST":
         reason = request.POST.get("reason", "").strip()
         if not reason:
@@ -1871,6 +1876,10 @@ def add_weekly_funds(request):
             return redirect("multichoice_dashboard")
         weekly_report.additional_funds = (weekly_report.additional_funds or Decimal("0")) + amount
         weekly_report.save(update_fields=["additional_funds"])
+        from core.models import MultiChoiceBookEntry as _BE  # MC_BOOK_V1: every top-up is a dated entry (Director's loan)
+        _BE.objects.create(kind="TOPUP", entry_date=timezone.localdate(), staff=request.user, branch=request.user.branch,
+                           amount=amount, weekly_report=weekly_report, description="Wallet top-up (Director's loan)",
+                           status="APPROVED", created_by=request.user)
         messages.success(
             request,
             f"₦{amount:,.2f} added. Total additional funds this week: ₦{weekly_report.additional_funds:,.2f}"
@@ -2658,6 +2667,11 @@ def record_multichoice_hardware_sale(request):
         customer_name = request.POST.get("customer_name", "").strip()
         customer_phone = request.POST.get("customer_phone", "").strip()
         notes = request.POST.get("notes", "").strip()
+        from core import mc_book as _mb  # MC_BOOK_V1
+        hw_pay = _mb.clean_pay(request.POST.get("payment_method"))
+        if hw_pay is None:
+            messages.error(request, "Choose how the customer paid: Cash or Transfer / POS.")
+            return redirect("multichoice_dashboard")
 
         if item_type == "OTHER" and not other_description:
             messages.error(request, "Please specify what was sold when choosing 'Other'.")
@@ -2668,7 +2682,7 @@ def record_multichoice_hardware_sale(request):
             item_type=item_type, other_description=other_description,
             quantity=quantity, amount=amount, iuc_number=iuc_number,
             customer_name=customer_name, customer_phone=customer_phone,
-            notes=notes,
+            notes=notes, payment_method=hw_pay,  # MC_BOOK_V1
         )
 
         stock = MultiChoiceHardwareStock.objects.filter(
@@ -3877,6 +3891,11 @@ def record_multichoice_sale(request):
         cost_price     = Decimal(request.POST.get("cost_price") or "0")
         from core import mc_pricing as _mp  # MC_PRICING_V1: amount is worked out, never typed
         sale_category  = _mp.clean_category(request.POST.get("sale_category"))
+        from core import mc_book as _mb  # MC_BOOK_V1: how did the customer pay?
+        payment_method = _mb.clean_pay(request.POST.get("payment_method"))
+        if sale_category == "CUSTOMER" and payment_method is None:
+            messages.error(request, "Choose how the customer paid: Cash or Transfer / POS.")
+            return redirect("multichoice_dashboard")
         amount         = _mp.amount_for(cost_price, sale_category)
         customer_name  = request.POST.get("customer_name", "")
         customer_phone = request.POST.get("customer_phone", "")
@@ -3912,6 +3931,7 @@ def record_multichoice_sale(request):
                 transaction_type=transaction_type,
                 months_paid=months_paid,
                 sale_category=sale_category,
+                payment_method=payment_method or "UNKNOWN",  # MC_BOOK_V1
                 markup_amount=_mp.markup_for(sale_category),
                 cost_price=cost_price,
                 amount=amount,

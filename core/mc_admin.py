@@ -18,6 +18,21 @@ from core.utils.decorators import role_required
 APPROVERS = ("DIRECTOR", "SUB_DIRECTOR")
 
 
+def _locked(d):
+    from core import mc_book
+    return mc_book.is_locked(d)
+
+
+def _lock_msg(d):
+    from core import mc_book
+    return mc_book.lock_message(d)
+
+
+def _week_locked(report):
+    from core import mc_book
+    return mc_book.range_locked(report.week_start_date, report.week_start_date + timedelta(days=6))
+
+
 def expected_balance(report):
     """Balance the week SHOULD show: opening + funds - cost of every non-voided sale."""
     end = report.week_start_date + timedelta(days=7)
@@ -138,6 +153,9 @@ def mc_rebuild_week(request, report_id):
     from core.views import _recompute_mc_weekly_balance
     report = get_object_or_404(m.MultiChoiceWeeklyReport, pk=report_id)
     back = request.META.get("HTTP_REFERER") or "mc_sales_admin"
+    if request.method == "POST" and _week_locked(report):
+        messages.error(request, "That week falls in a closed month. Reopen the month first.")
+        return redirect(back)
     if request.method == "POST":
         before = shown_balance(report)
         _recompute_mc_weekly_balance(report)
@@ -181,6 +199,8 @@ def mc_void_request(request, sale_id):
     reason = (request.POST.get("reason") or "").strip()
     if sale.is_voided:
         messages.info(request, "That sale is already deleted.")
+    elif _locked(sale.date):
+        messages.error(request, _lock_msg(sale.date))
     elif len(reason) < 5:
         messages.error(request, "Please write the reason for deleting this sale (at least a few words).")
     elif m.MultiChoiceVoidRequest.objects.filter(sale=sale, status="PENDING").exists():
@@ -206,6 +226,9 @@ def mc_void_decide(request, pk):
     action = request.POST.get("action")
     note = (request.POST.get("note") or "").strip()[:300]
     sale = req.sale
+    if action == "approve" and _locked(sale.date):
+        messages.error(request, _lock_msg(sale.date))
+        return redirect(back)
     if action == "approve":
         do_void(sale, request.user, "Staff request approved: " + req.reason)
         req.status = "APPROVED"
@@ -238,6 +261,9 @@ def mc_set_balance(request, report_id):
         return redirect(back)
     if report.is_closed:
         messages.error(request, "That week is closed. Set the balance on the current open week.")
+        return redirect(back)
+    if _week_locked(report):
+        messages.error(request, "That week falls in a closed month. Reopen the month first.")
         return redirect(back)
     try:
         amount = Decimal((request.POST.get("amount") or "").replace(",", "").replace("N", "").replace("\u20a6", "").strip())

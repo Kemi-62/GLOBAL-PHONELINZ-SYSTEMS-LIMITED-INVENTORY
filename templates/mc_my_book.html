@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<style>.m-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:1.1rem 1.3rem;margin-bottom:1.1rem}.m-t{width:100%;border-collapse:collapse;font-size:.84rem}.m-t th{background:#004F9F;color:#fff;padding:.5rem .7rem;text-align:left}.m-t td{padding:.45rem .7rem;border-bottom:1px solid #f3f4f6}.m-t .n{text-align:right}.m-f{display:flex;gap:.55rem;flex-wrap:wrap;align-items:flex-end}.m-f label{font-size:.72rem;font-weight:700;display:block}.m-f input,.m-f select{padding:.42rem .6rem;border:1px solid #d1d5db;border-radius:6px}.m-b{padding:.45rem .9rem;border:0;border-radius:6px;background:#004F9F;color:#fff;font-weight:700;cursor:pointer}</style>
+<h2 style="color:#004F9F;margin:0 0 .3rem;">My Cash &amp; Account</h2>
+<p style="color:#6b7280;font-size:.84rem;margin:0 0 1rem;"><a href="{% url 'multichoice_dashboard' %}">← Back to MultiChoice</a> · This month, {{ d1|date:"d M" }} to {{ d2|date:"d M Y" }}</p>
+<div class="m-card"><strong>Where things stand today</strong>
+ <table class="m-t" style="margin-top:.5rem"><tbody>
+  <tr><td>MultiChoice wallet balance</td><td class="n">₦{{ book.T.w_close|floatformat:2 }}</td></tr>
+  <tr><td>Cash in hand (customers' cash, less approved expenses and hand-overs)</td><td class="n">₦{{ book.T.cash_close|floatformat:2 }}</td></tr>
+  <tr><td>Transfers / POS received</td><td class="n">₦{{ book.T.bank_close|floatformat:2 }}</td></tr></tbody></table></div>
+<div class="m-card"><strong>Record an expense paid from cash in hand</strong>
+ <p style="font-size:.78rem;color:#6b7280;margin:.2rem 0 .6rem">The Director or Sub Director approves it. Attach the receipt photo.</p>
+ <form method="post" enctype="multipart/form-data" class="m-f">{% csrf_token %}
+  <div><label>Date</label><input type="date" name="entry_date" value="{{ today|date:'Y-m-d' }}" min="{{ min_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
+  <div><label>Amount (₦)</label><input name="amount" required inputmode="decimal" style="width:110px"></div>
+  <div><label>Category</label><select name="category">{% for c in expense_categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+  <div><label>What was it for?</label><input name="description" required maxlength="300" style="width:240px"></div>
+  <div><label>Receipt</label><input type="file" name="receipt" accept="image/*"></div>
+  <button class="m-b">Send for approval</button></form></div>
+<div class="m-card" style="overflow-x:auto"><strong>My entries</strong>
+ <table class="m-t" style="margin-top:.5rem"><thead><tr><th>Date</th><th>What</th><th class="n">₦</th><th>Status</th></tr></thead><tbody>
+ {% for e in entries %}<tr><td>{{ e.entry_date|date:"d M" }}</td><td>{{ e.get_kind_display }}{% if e.description %}: {{ e.description }}{% endif %}</td><td class="n">{{ e.amount|floatformat:2 }}</td><td>{{ e.get_status_display }}{% if e.decision_note %} ({{ e.decision_note }}){% endif %}</td></tr>
+ {% empty %}<tr><td colspan="4" style="color:#9ca3af;text-align:center">Nothing yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

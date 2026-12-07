@@ -159,7 +159,7 @@
 
 <!-- ══ TAB: RECORD ══ -->
 <div id="tab-record" class="tab-panel active">
-  <p style="text-align:right;margin:0 0 .6rem;font-size:.82rem;">{# MC_LATE_V1 #}<a href="{% url 'mc_late_staff' %}">🕘 Forgot to record an earlier sale? →</a></p>
+  <p style="text-align:right;margin:0 0 .6rem;font-size:.82rem;">{# MC_LATE_V1 #}<a href="{% url 'mc_my_book' %}">📒 My cash &amp; account</a> &nbsp;·&nbsp; <a href="{% url 'mc_late_staff' %}">🕘 Forgot to record an earlier sale? →</a></p>
   {% if needs_balance_check %}{# MC_COMMISSION_V2 #}
   <div class="card">
     <p class="card-title">💳 Enter your MultiChoice balance first</p>
@@ -245,6 +245,13 @@
             <option value="DIRECTOR">Given by Director (at cost)</option>
           </select>
         </div>
+      </div>
+      <div class="form-group">{# MC_BOOK_V1 #}
+        <label>How did the customer pay? *</label>
+        <select name="payment_method" id="mc-pay">
+          <option value="">Choose…</option><option value="CASH">Cash</option><option value="TRANSFER">Transfer / POS</option>
+        </select>
+        <p style="font-size:.72rem;color:#6b7280;margin:.25rem 0 0;">Required for customer subscriptions. It builds the cash and transfer figures in your account.</p>
       </div>
       <div class="form-group">
         <label>Cost Price — Amount paid to MultiChoice (₦) *</label>
@@ -517,6 +524,10 @@
         <div class="form-group">
           <label>IUC Number</label>
           <input type="text" name="iuc_number" placeholder="If linked to a subscription">
+        </div>
+        <div class="form-group">{# MC_BOOK_V1 #}
+          <label>How did the customer pay? *</label>
+          <select name="payment_method" required><option value="">Choose…</option><option value="CASH">Cash</option><option value="TRANSFER">Transfer / POS</option></select>
         </div>
       </div>
       <div class="form-row">

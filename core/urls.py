@@ -9,6 +9,7 @@ from . import mc_renewals as mcr  # MC_RENEWALS_V1
 from . import mc_commission_views as mcv  # MC_COMMISSION_V2
 from . import mc_late as mcl  # MC_LATE_V1
 from . import mc_admin as mca  # MC_ADMIN_V1
+from . import mc_book_views as mbv  # MC_BOOK_V1
 
 urlpatterns = [
     path('', views.landing_page, name='landing_page'),
@@ -173,6 +174,15 @@ urlpatterns = [
     # Cron Job Endpoints (for cron-job.org / external schedulers)
     path('cron/daily-digest/', views.cron_daily_digest, name='cron_daily_digest'),
     path('cron/backup/', views.cron_backup, name='cron_backup'),
+    path('cron/mc-book-report/', mbv.mc_book_report_cron, name='mc_book_report_cron'),  # MC_BOOK_V1
+    path('director/mc-book/', mbv.mc_book, name='mc_book'),  # MC_BOOK_V1
+    path('director/mc-book/entry/', mbv.mc_book_entry, name='mc_book_entry'),  # MC_BOOK_V1
+    path('director/mc-book/<int:pk>/decide/', mbv.mc_book_decide, name='mc_book_decide'),  # MC_BOOK_V1
+    path('director/mc-book/<int:pk>/delete/', mbv.mc_book_entry_delete, name='mc_book_entry_delete'),  # MC_BOOK_V1
+    path('director/mc-book/lock/', mbv.mc_period_lock, name='mc_period_lock'),  # MC_BOOK_V1
+    path('director/mc-book/export/', mbv.mc_book_export, name='mc_book_export'),  # MC_BOOK_V1
+    path('director/mc-book/email/', mbv.mc_book_email, name='mc_book_email'),  # MC_BOOK_V1
+    path('multichoice/book/', mbv.mc_my_book, name='mc_my_book'),  # MC_BOOK_V1
     path('cron/sub-director-weekly/', views.cron_sub_director_weekly, name='cron_sub_director_weekly'),  # ROLES_V3
     path('cron/stock-alert/', views.cron_stock_alert, name='cron_stock_alert'),
     path('cron/monthly-reset/', views.cron_monthly_reset, name='cron_monthly_reset'),
